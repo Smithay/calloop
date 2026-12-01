@@ -16,20 +16,38 @@ fn main() {}
 #[cfg(all(target_os = "linux", feature = "signals"))]
 mod test {
     extern crate calloop;
-    extern crate nix;
+    extern crate libc;
+    extern crate rustix;
 
+    use std::mem::zeroed;
+    use std::ptr::null_mut;
     use std::time::Duration;
 
     use self::calloop::signals::{Signal, Signals};
     use self::calloop::{Dispatcher, EventLoop};
-
-    use self::nix::sys::signal::{SigSet, kill};
-    use self::nix::unistd::Pid;
+    use self::libc::{
+        SIG_BLOCK, SIG_SETMASK, SIGUSR2, c_int, pthread_sigmask, sigaddset, sigset_t,
+    };
+    use self::rustix::process::{Signal as RustixSignal, getpid, kill_process};
 
     pub const TESTS: &[fn()] = &[single_usr1, usr2_added_afterwards, usr2_signal_removed];
 
     pub fn reset_mask() {
-        SigSet::empty().thread_set_mask().unwrap();
+        set_mask(&[], SIG_SETMASK);
+    }
+
+    fn set_mask(signals: &[c_int], how: c_int) {
+        unsafe {
+            let mut set: sigset_t = zeroed();
+            for &s in signals {
+                sigaddset(&mut set, s);
+            }
+            assert_eq!(pthread_sigmask(how, &set, null_mut()), 0);
+        }
+    }
+
+    fn kill(signal: RustixSignal) {
+        kill_process(getpid(), signal).unwrap();
     }
 
     fn single_usr1() {
@@ -49,7 +67,7 @@ mod test {
             .unwrap();
 
         // send ourselves a SIGUSR1
-        kill(Pid::this(), nix::sys::signal::Signal::SIGUSR1).unwrap();
+        kill(RustixSignal::USR1);
 
         event_loop
             .dispatch(Some(Duration::from_millis(10)), &mut signal_received)
@@ -79,7 +97,7 @@ mod test {
             .unwrap();
 
         // send ourselves a SIGUSR2
-        kill(Pid::this(), nix::sys::signal::Signal::SIGUSR2).unwrap();
+        kill(RustixSignal::USR2);
 
         event_loop
             .dispatch(Some(Duration::from_millis(10)), &mut signal_received)
@@ -109,12 +127,10 @@ mod test {
             .unwrap();
 
         // block sigusr2 anyway, to not be killed by it
-        let mut set = SigSet::empty();
-        set.add(nix::sys::signal::Signal::SIGUSR2);
-        set.thread_block().unwrap();
+        set_mask(&[SIGUSR2], SIG_BLOCK);
 
         // send ourselves a SIGUSR2
-        kill(Pid::this(), nix::sys::signal::Signal::SIGUSR2).unwrap();
+        kill(RustixSignal::USR2);
 
         event_loop
             .dispatch(Some(Duration::from_millis(10)), &mut signal_received)

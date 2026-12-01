@@ -147,9 +147,7 @@ tested platforms, but some subtle bugs might still occur.
 
 ### Minimum Safe Rust Version
 
-The current MSRV (Minimum Safe Rust Version) for this crate is Rust **1.63**.
-When the `signals` feature is enabled, however, it will be bumped to `nix`'s
-MSRV. At the time of writing this is Rust **1.69**.
+The current MSRV (Minimum Safe Rust Version) for this crate is Rust **1.86**.
 
 Prior to `calloop` v1.0, bumps in the MSRV will result in bumps to the patch version. Once `calloop` v1.0 is release, bumps in the MSRV will result in bumps to the minor version. In short, MSRV bumps are not considered breaking changes.
 
