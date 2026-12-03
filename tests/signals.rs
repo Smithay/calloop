@@ -15,20 +15,14 @@ fn main() {}
 
 #[cfg(all(target_os = "linux", feature = "signals"))]
 mod test {
-    extern crate calloop;
-    extern crate libc;
-    extern crate rustix;
-
     use std::mem::zeroed;
     use std::ptr::null_mut;
     use std::time::Duration;
 
-    use self::calloop::signals::{Signal, Signals};
-    use self::calloop::{Dispatcher, EventLoop};
-    use self::libc::{
-        SIG_BLOCK, SIG_SETMASK, SIGUSR2, c_int, pthread_sigmask, sigaddset, sigset_t,
-    };
-    use self::rustix::process::{Signal as RustixSignal, getpid, kill_process};
+    use calloop::signals::{Signal, Signals};
+    use calloop::{Dispatcher, EventLoop};
+    use libc::{SIG_BLOCK, SIG_SETMASK, SIGUSR2, c_int, pthread_sigmask, sigaddset, sigset_t};
+    use rustix::process::{Signal as RustixSignal, getpid, kill_process};
 
     pub const TESTS: &[fn()] = &[single_usr1, usr2_added_afterwards, usr2_signal_removed];
 
