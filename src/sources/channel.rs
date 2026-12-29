@@ -225,12 +225,14 @@ impl<T> EventSource for Channel<T> {
     {
         let receiver = &self.receiver;
         let capacity = self.capacity;
+        let mut invoked = false;
         let mut clear_readiness = false;
         let mut disconnected = false;
 
         let action = self
             .source
             .process_events(readiness, token, |(), &mut ()| {
+                invoked = true;
                 // Limit the number of elements we process at a time to the channel's capacity, or 1024.
                 let max = cmp::min(capacity.saturating_add(1), MAX_EVENTS_CHECK);
                 for _ in 0..max {
@@ -250,7 +252,9 @@ impl<T> EventSource for Channel<T> {
             })
             .map_err(ChannelError)?;
 
-        if disconnected {
+        if !invoked {
+            Ok(PostAction::Continue)
+        } else if disconnected {
             Ok(PostAction::Remove)
         } else if clear_readiness {
             Ok(action)
